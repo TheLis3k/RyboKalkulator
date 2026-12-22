@@ -1,90 +1,64 @@
-# Dokumentacja Techniczna Projektu: FishCalculator MVP
+# RyboKalkulator
 
-## 1. Przegląd Projektu
+An offline Flutter app for a fish counter: tap a fish, enter the weight, get the price and save the sale.
 
-**Cel:** Stworzenie lekkiej, działającej offline aplikacji na system Android, służącej do szybkiego wyceniania ryb na podstawie wagi oraz monitorowania dziennego utargu w barze.
-**Platforma docelowa:** Android (min. SDK 21 / Android 5.0).
-**Model dystrybucji:** Plik `.apk` instalowany ręcznie (sideloading).
+## Why I built it
 
-## 2. Stos Technologiczny (Tech Stack)
+A friend works at a fish counter and needed a quick way to price fish by weight on an old Android phone.
 
-| Komponent | Technologia | Uzasadnienie |
-| --- | --- | --- |
-| **Framework** | **Flutter** | Kompilacja do kodu natywnego, szybki development UI. |
-| **Język** | **Dart** | Język natywny dla Fluttera. |
-| **Baza Danych** | **Hive** (NoSQL) | Baza klucz-wartość. Szybka, bez mapowania ORM. |
-| **Zarządzanie Stanem** | **Provider** | Proste i skuteczne zarządzanie stanem aplikacji i wstrzykiwanie zależności (DI). |
-| **Lokalizacja** | **intl** | Formatowanie walut i obsługa wielu języków. |
-| **Pliki** | **`path_provider`** | Zapisywanie zdjęć bezpośrednio w pamięci urządzenia. |
-| **Zdjęcia** | **`image_picker`** | Obsługa aparatu i galerii. |
-| **Konfiguracja** | **`shared_preferences`** | Trwały zapis prostych ustawień (motyw, język). |
+## Features
 
-## 3. Architektura Danych (Schema)
+- **Price by weight.** Tap a fish, type the weight on a large built-in keypad, and the app multiplies it by the price per kilogram.
+- **Fish list.** Add and edit fish with a price per kilogram and an optional photo from the camera or gallery. Deleting a fish hides it from the menu.
+- **Fish names in three languages.** A PL/EN/DE switch on the sales screen changes the names on the fish tiles. If a translation is missing, the Polish name is shown. The rest of the interface is in Polish.
+- **Sales history.** Every saved sale is listed with its time, weight and price. The totals cover all sales since the history was last cleared by hand; they do not reset at the end of the day.
+- **Light and dark theme**, remembered between launches.
+- **Works offline.** All data stays on the device.
 
-Aplikacja operuje na dwóch głównych kolekcjach (Hive Boxes).
+## Tech stack
 
-### A. Model: `FishItem` (Katalog Produktów)
+| Part | Technology |
+| --- | --- |
+| App | Flutter, Dart |
+| Local database | Hive |
+| State management | Provider |
+| Photos | image_picker |
+| Saved settings | shared_preferences |
 
-Obiekt reprezentujący rodzaj ryby dostępny w sprzedaży.
+## Getting started
 
-* `id` (String): Unikalny identyfikator (UUID).
-* `name` (String): Nazwa ryby (np. "Dorsz").
-* `pricePerKg` (Double): Cena za 1 kg.
-* `imagePath` (String?): Lokalna ścieżka do pliku graficznego (opcjonalna).
-* `isActive` (Bool): Flaga dostępności.
+You need Flutter 3.38.4 or later and an Android device or emulator.
 
-### B. Model: `Transaction` (Historia Sprzedaży)
+```bash
+git clone https://github.com/TheLis3k/RyboKalkulator.git
+cd RyboKalkulator
+flutter pub get
+flutter run
+```
 
-Obiekt pojedynczego ważenia/sprzedaży.
+To build an APK for manual installation:
 
-* `id` (String): Unikalny identyfikator transakcji (UUID).
-* `fishNameSnapshot` (String): Kopia nazwy ryby w momencie sprzedaży.
-* `weightInKg` (Double): Zważona masa.
-* `totalPrice` (Double): Wyliczona cena końcowa.
-* `date` (DateTime): Data i czas operacji.
+```bash
+flutter build apk --release
+```
 
-## 4. Funkcjonalności Szczegółowe
+The release build is signed with the debug key, so it is not ready for an app store. The minimum Android version is the default of the Flutter SDK you build with (`flutter.minSdkVersion`).
 
-### 4.1. Moduł Sprzedaży (Dashboard)
+If you change a class in `lib/models/`, regenerate the Hive adapters:
 
-* **Widok:** Siatka (Grid) kafelków.
-* **Logika:**
-    1. Wprowadzenie wagi.
-    2. Przeliczenie: `Waga * Cena`.
-    3. Zapis transakcji do bazy Hive.
+```bash
+dart run build_runner build
+```
 
-### 4.2. Moduł Historii
+## Project structure
 
-* **Zakres:** Lista transakcji z bieżącej sesji.
-* **Podsumowanie:** Suma wagi (kg) i utarg całkowity (PLN).
-* **Akcje:** Reset dnia (usunięcie wszystkich rekordów z `TransactionBox`).
-
-### 4.3. Moduł Ustawień
-
-* **Wygląd:** Przełącznik motywu Jasny / Ciemny (`ThemeService`).
-* **Język:** Wybór języka interfejsu (PL / EN / DE) (`LocaleService`).
-* **Zarządzanie Rybami (CRUD):** Dodawanie, edycja i ukrywanie pozycji w menu.
-
-## 5. Wymagania Niefunkcjonalne
-
-1. **Offline-First:** Brak zapytań sieciowych.
-2. **Obsługa Błędów:** Walidacja wagi (brak wartości ujemnych), placeholder dla braku zdjęcia.
-3. **UI:** Elementy dostosowane do ekranów dotykowych.
-
-## 6. Struktura Plików
-
-```text
+```
 lib/
-├── main.dart                 # Punkt startowy, konfiguracja Providerów
-├── models/                   # Klasy danych (Hive Objects)
-│   ├── fish_item.dart
-│   └── transaction.dart
-├── screens/                  # Główne widoki
-│   ├── dashboard_screen.dart
-│   ├── history_screen.dart
-│   ├── home_screen.dart      # Nawigacja (BottomNavigationBar)
-│   └── settings_screen.dart
-├── services/                 # Logika biznesowa i serwisy
-│   ├── database_service.dart # Obsługa Hive
-│   ├── locale_service.dart   # Obsługa zmiany języka
-│   └── theme_service.dart    # Obsługa motywu
+  main.dart     app setup, themes and providers
+  models/       fish and sale records stored in Hive
+  screens/      sales, history and settings screens, plus bottom navigation
+  services/     database, fish-name language and theme
+android/        Android project, the target platform
+```
+
+The `ios/`, `linux/`, `macos/`, `web/` and `windows/` folders are the standard projects generated by Flutter.
